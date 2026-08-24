@@ -1,0 +1,5 @@
+usb_trade_config.json
+vault/
+exports/
+__pycache__/
+*.pyc
