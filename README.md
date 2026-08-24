@@ -1,24 +1,36 @@
 # Meme USB Trader
 
-A tiny offline USB-drive app for trading files.
+A tiny offline USB-drive app for trading files without using a PowerShell menu.
+It opens a desktop window with a **Trade** tab for normal users and a **Master**
+tab for the person who has the master key.
 
-- Normal users must provide one file before receiving a copy of one file from `vault/public/`.
-- Master-key users can copy any file from `vault/public/`, `vault/private/`, or previous trade-ins in `vault/trades/`.
-- Copies are written to `exports/`, so source files stay in the vault.
-
-## Run
+## Run the app
 
 ```bash
 python3 usb_trade_app.py
 ```
 
-On first run the app creates these folders:
+On Windows, install Python 3 and double-click `usb_trade_app.py`. You can also
+rename a copy to `usb_trade_app.pyw` if you want it to open without a console
+window.
+
+## How it works
+
+- Normal users select a public reward in the **Trade** tab, choose one file to
+  trade in, and the app writes their reward copy to `exports/`.
+- Master-key users unlock the **Master** tab to import public files, import
+  private files, export any stored file, or change the master key.
+- Source files are stored as `.usbtrade` protected blobs in `vault/`; users
+  should not place plain files directly in `vault/public_store/`.
+- Runtime output goes to `exports/`, so protected vault files stay in place.
+
+The app creates these folders on first run:
 
 ```text
-vault/public/   # files anyone can receive after trading in a file
-vault/private/  # master-key-only files
-vault/trades/   # files users traded in
-exports/        # copied-out files
+vault/public_store/   # app-protected public reward blobs
+vault/private_store/  # app-protected master-only blobs
+vault/trades/         # app-protected files users traded in
+exports/              # copied-out files
 ```
 
 ## Master key
@@ -29,6 +41,15 @@ The first-run default master key is:
 change-me-master-key
 ```
 
-Use menu option `3. Change master key` before putting real files on the USB drive.
-Key entry uses visible text input so it works in simple USB launchers and terminal windows; make sure no one is watching when you type it.
-The app stores only a SHA-256 hash in `usb_trade_config.json`, not the plain key.
+Use **Master → Change key** before putting real files on the USB drive. The app
+stores only a SHA-256 hash of the master key in `usb_trade_config.json`, not the
+plain key.
+
+## About preventing direct public-file copying
+
+The public files are not stored as normal readable files anymore. They are saved
+as `.usbtrade` protected blobs and the app decodes a copy only after a trade.
+This prevents casual browsing/copying from the USB drive's public vault folder.
+A normal USB drive cannot enforce perfect access control against someone who can
+edit or reverse-engineer the app, so use OS permissions or dedicated encrypted
+storage if you need strong security.
