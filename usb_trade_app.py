@@ -8,7 +8,6 @@ master key can browse and copy any stored file.
 
 from __future__ import annotations
 
-import getpass
 import hashlib
 import json
 import shutil
@@ -29,6 +28,11 @@ DEFAULT_MASTER_KEY = "change-me-master-key"
 @dataclass(frozen=True)
 class Config:
     master_key_hash: str
+
+
+def prompt_key(label: str) -> str:
+    """Read a master-key value using visible input for maximum launcher support."""
+    return input(f"{label} (typing is visible): ").strip()
 
 
 def hash_key(key: str) -> str:
@@ -109,7 +113,7 @@ def trade_file() -> None:
 
 
 def master_mode(config: Config) -> None:
-    entered = getpass.getpass("Master key: ")
+    entered = prompt_key("Master key")
     if hash_key(entered) != config.master_key_hash:
         print("Master key rejected.")
         return
@@ -125,13 +129,13 @@ def master_mode(config: Config) -> None:
 
 
 def change_master_key(config: Config) -> Config:
-    current = getpass.getpass("Current master key: ")
+    current = prompt_key("Current master key")
     if hash_key(current) != config.master_key_hash:
         print("Master key rejected.")
         return config
 
-    new_key = getpass.getpass("New master key: ")
-    confirm = getpass.getpass("Confirm new master key: ")
+    new_key = prompt_key("New master key")
+    confirm = prompt_key("Confirm new master key")
     if not new_key or new_key != confirm:
         print("New keys did not match, or were empty.")
         return config

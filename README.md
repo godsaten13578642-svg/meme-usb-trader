@@ -30,4 +30,5 @@ change-me-master-key
 ```
 
 Use menu option `3. Change master key` before putting real files on the USB drive.
+Key entry uses visible text input so it works in simple USB launchers and terminal windows; make sure no one is watching when you type it.
 The app stores only a SHA-256 hash in `usb_trade_config.json`, not the plain key.
