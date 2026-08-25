@@ -1,10 +1,12 @@
 # Meme USB Trader
 
-This repo now has two ways to run the project:
+This repo now has three ways to run the project:
 
 1. `usb_trade_app.py` — a standalone all-in-one USB Arcade Trader GUI.
 2. `home_laptop/` + `usb_client/` — a home-laptop server that stores the real
    files and a USB client app that connects to it.
+3. `google_drive_bridge/` — a Google Drive synced-folder bridge where the home
+   laptop agent handles requests and the USB client never carries the real vault.
 
 ## Recommended setup: home laptop + USB client
 
@@ -42,6 +44,15 @@ python3 usb_client_app.py
 The USB client does not carry the real vault. It connects to the home laptop,
 shows public rewards, uploads trade-in files, and saves received files in
 `usb_client/client_exports/`.
+
+## Google Drive bridge mode
+
+Use `google_drive_bridge/` when you want Google Drive to be the intermediary for
+file requests and responses. Run `google_drive_bridge/home_drive_agent.py` on the
+home laptop, point it at a Drive-synced bridge folder, then run
+`google_drive_bridge/usb_drive_client_app.py` from the USB side and select the
+same Drive folder. The bridge mode also has a **Screen Mirror** button that opens
+a configured remote screen-share URL from the Drive manifest.
 
 ## Standalone app
 
