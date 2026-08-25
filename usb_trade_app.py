@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import random
 import secrets
 import tkinter as tk
 from dataclasses import dataclass
@@ -152,42 +153,160 @@ class UsbTradeApp(tk.Tk):
         super().__init__()
         ensure_dirs()
         self.config_data = load_config()
-        self.title("USB File Trader")
-        self.geometry("620x430")
-        self.resizable(False, False)
+        self.title("USB Arcade Trader")
+        self.geometry("760x560")
+        self.minsize(720, 520)
+        self.configure(bg="#101827")
         self.public_files = tk.StringVar(value=[])
         self.all_files = tk.StringVar(value=[])
         self.status = tk.StringVar(value="Ready.")
         self.master_unlocked = False
+        self.game_score = tk.StringVar(value="Pick a game to start.")
+        self.guess_target = random.randint(1, 20)
+        self.ttt_turn = "X"
+        self.ttt_buttons: list[ttk.Button] = []
+        self.ttt_board = [""] * 9
         self.build_ui()
         self.refresh_lists()
 
     def build_ui(self) -> None:
-        notebook = ttk.Notebook(self)
-        notebook.pack(fill="both", expand=True, padx=12, pady=12)
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("TFrame", background="#101827")
+        style.configure("Card.TFrame", background="#172033", relief="flat")
+        style.configure("TLabel", background="#101827", foreground="#e5f0ff", font=("Segoe UI", 10))
+        style.configure("Title.TLabel", font=("Segoe UI", 22, "bold"), foreground="#7dd3fc")
+        style.configure("Sub.TLabel", foreground="#b6c7dd")
+        style.configure("TButton", font=("Segoe UI", 10, "bold"), padding=8)
+        style.configure("Accent.TButton", background="#38bdf8", foreground="#08111f")
+        style.configure("TNotebook", background="#101827", borderwidth=0)
+        style.configure("TNotebook.Tab", font=("Segoe UI", 10, "bold"), padding=(18, 8))
 
-        trade_tab = ttk.Frame(notebook, padding=12)
-        master_tab = ttk.Frame(notebook, padding=12)
+        header = ttk.Frame(self, padding=(18, 16, 18, 6))
+        header.pack(fill="x")
+        ttk.Label(header, text="USB Arcade Trader", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(
+            header,
+            text="Trade files, unlock the vault, and play quick games from one friendly app.",
+            style="Sub.TLabel",
+        ).pack(anchor="w", pady=(4, 0))
+
+        notebook = ttk.Notebook(self)
+        notebook.pack(fill="both", expand=True, padx=18, pady=12)
+
+        trade_tab = ttk.Frame(notebook, padding=16, style="Card.TFrame")
+        master_tab = ttk.Frame(notebook, padding=16, style="Card.TFrame")
+        games_tab = ttk.Frame(notebook, padding=16, style="Card.TFrame")
         notebook.add(trade_tab, text="Trade")
         notebook.add(master_tab, text="Master")
+        notebook.add(games_tab, text="Games")
 
-        ttk.Label(trade_tab, text="Pick a public file, then trade in one of your files to receive a copy.").pack(anchor="w")
-        self.public_list = tk.Listbox(trade_tab, listvariable=self.public_files, height=12)
-        self.public_list.pack(fill="x", pady=10)
-        ttk.Button(trade_tab, text="Trade a file for selected public file", command=self.trade_selected).pack(anchor="w")
+        ttk.Label(trade_tab, text="Pick a protected public reward, then trade in one of your files to receive a copy.").pack(anchor="w")
+        self.public_list = tk.Listbox(trade_tab, listvariable=self.public_files, height=13, bg="#0b1220", fg="#e5f0ff", selectbackground="#38bdf8", selectforeground="#08111f", relief="flat", font=("Segoe UI", 11))
+        self.public_list.pack(fill="both", expand=True, pady=12)
+        ttk.Button(trade_tab, text="Trade a file for selected public file", command=self.trade_selected, style="Accent.TButton").pack(anchor="w")
 
         ttk.Label(master_tab, text="Master-key users can import protected files and export anything.").pack(anchor="w")
-        button_row = ttk.Frame(master_tab)
-        button_row.pack(fill="x", pady=8)
+        button_row = ttk.Frame(master_tab, style="Card.TFrame")
+        button_row.pack(fill="x", pady=10)
         ttk.Button(button_row, text="Unlock", command=self.unlock_master).pack(side="left", padx=(0, 8))
         ttk.Button(button_row, text="Change key", command=self.change_master_key).pack(side="left", padx=(0, 8))
         ttk.Button(button_row, text="Import public", command=lambda: self.import_file("public")).pack(side="left", padx=(0, 8))
         ttk.Button(button_row, text="Import private", command=lambda: self.import_file("private")).pack(side="left")
-        self.all_list = tk.Listbox(master_tab, listvariable=self.all_files, height=11)
-        self.all_list.pack(fill="x", pady=10)
+        self.all_list = tk.Listbox(master_tab, listvariable=self.all_files, height=12, bg="#0b1220", fg="#e5f0ff", selectbackground="#a78bfa", selectforeground="#08111f", relief="flat", font=("Segoe UI", 11))
+        self.all_list.pack(fill="both", expand=True, pady=12)
         ttk.Button(master_tab, text="Export selected file", command=self.export_selected).pack(anchor="w")
 
-        ttk.Label(self, textvariable=self.status).pack(fill="x", padx=12, pady=(0, 12))
+        self.build_games_tab(games_tab)
+        ttk.Label(self, textvariable=self.status, style="Sub.TLabel").pack(fill="x", padx=18, pady=(0, 14))
+
+    def build_games_tab(self, parent: ttk.Frame) -> None:
+        ttk.Label(parent, text="Play quick games without leaving the app.").pack(anchor="w")
+        game_row = ttk.Frame(parent, style="Card.TFrame")
+        game_row.pack(fill="both", expand=True, pady=12)
+
+        guess_card = ttk.Frame(game_row, padding=14, style="Card.TFrame")
+        guess_card.pack(side="left", fill="both", expand=True, padx=(0, 10))
+        ttk.Label(guess_card, text="Number Guess", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(guess_card, text="Guess the secret number from 1 to 20.", style="Sub.TLabel").pack(anchor="w", pady=(0, 8))
+        self.guess_entry = ttk.Entry(guess_card, font=("Segoe UI", 12))
+        self.guess_entry.pack(fill="x", pady=6)
+        ttk.Button(guess_card, text="Guess", command=self.check_guess, style="Accent.TButton").pack(anchor="w", pady=6)
+        ttk.Button(guess_card, text="New number", command=self.reset_guess).pack(anchor="w")
+
+        ttt_card = ttk.Frame(game_row, padding=14, style="Card.TFrame")
+        ttt_card.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        ttk.Label(ttt_card, text="Tic Tac Toe", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(ttt_card, text="Two-player X and O on the same screen.", style="Sub.TLabel").pack(anchor="w", pady=(0, 8))
+        grid = ttk.Frame(ttt_card, style="Card.TFrame")
+        grid.pack(pady=4)
+        self.ttt_buttons = []
+        for index in range(9):
+            button = ttk.Button(grid, text=" ", width=5, command=lambda square=index: self.play_ttt(square))
+            button.grid(row=index // 3, column=index % 3, padx=4, pady=4)
+            self.ttt_buttons.append(button)
+        ttk.Button(ttt_card, text="Reset board", command=self.reset_ttt).pack(anchor="w", pady=8)
+        ttk.Label(parent, textvariable=self.game_score, style="Sub.TLabel").pack(anchor="w")
+
+    def check_guess(self) -> None:
+        raw_guess = self.guess_entry.get().strip()
+        if not raw_guess.isdigit():
+            self.game_score.set("Number Guess: type a whole number from 1 to 20.")
+            return
+        guess = int(raw_guess)
+        if guess < self.guess_target:
+            self.game_score.set("Number Guess: too low.")
+        elif guess > self.guess_target:
+            self.game_score.set("Number Guess: too high.")
+        else:
+            self.game_score.set("Number Guess: you got it! A new number is ready.")
+            self.reset_guess(clear_message=False)
+
+    def reset_guess(self, clear_message: bool = True) -> None:
+        self.guess_target = random.randint(1, 20)
+        self.guess_entry.delete(0, tk.END)
+        if clear_message:
+            self.game_score.set("Number Guess: new secret number ready.")
+
+    def play_ttt(self, square: int) -> None:
+        if self.ttt_board[square]:
+            self.game_score.set("Tic Tac Toe: that square is already taken.")
+            return
+        self.ttt_board[square] = self.ttt_turn
+        self.ttt_buttons[square].configure(text=self.ttt_turn)
+        winner = self.ttt_winner()
+        if winner:
+            self.game_score.set(f"Tic Tac Toe: {winner} wins!")
+            self.disable_ttt_board()
+            return
+        if all(self.ttt_board):
+            self.game_score.set("Tic Tac Toe: draw game.")
+            return
+        self.ttt_turn = "O" if self.ttt_turn == "X" else "X"
+        self.game_score.set(f"Tic Tac Toe: {self.ttt_turn}'s turn.")
+
+    def ttt_winner(self) -> str:
+        winning_lines = (
+            (0, 1, 2), (3, 4, 5), (6, 7, 8),
+            (0, 3, 6), (1, 4, 7), (2, 5, 8),
+            (0, 4, 8), (2, 4, 6),
+        )
+        for left, middle, right in winning_lines:
+            if self.ttt_board[left] and self.ttt_board[left] == self.ttt_board[middle] == self.ttt_board[right]:
+                return self.ttt_board[left]
+        return ""
+
+    def disable_ttt_board(self) -> None:
+        for button in self.ttt_buttons:
+            button.state(["disabled"])
+
+    def reset_ttt(self) -> None:
+        self.ttt_turn = "X"
+        self.ttt_board = [""] * 9
+        for button in self.ttt_buttons:
+            button.configure(text=" ")
+            button.state(["!disabled"])
+        self.game_score.set("Tic Tac Toe: X starts.")
 
     def refresh_lists(self) -> None:
         self.public_blob_paths = blobs_in(PUBLIC_STORE_DIR)

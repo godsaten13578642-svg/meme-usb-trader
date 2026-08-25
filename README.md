@@ -1,8 +1,7 @@
 # Meme USB Trader
 
 A tiny offline USB-drive app for trading files without using a PowerShell menu.
-It opens a desktop window with a **Trade** tab for normal users and a **Master**
-tab for the person who has the master key.
+It opens a styled desktop window with **Trade**, **Master**, and **Games** tabs.
 
 ## Run the app
 
@@ -20,6 +19,8 @@ window.
   trade in, and the app writes their reward copy to `exports/`.
 - Master-key users unlock the **Master** tab to import public files, import
   private files, export any stored file, or change the master key.
+- Anyone can use the **Games** tab to play built-in Number Guess and Tic Tac Toe
+  without leaving the app.
 - Source files are stored as `.usbtrade` protected blobs in `vault/`; users
   should not place plain files directly in `vault/public_store/`.
 - Runtime output goes to `exports/`, so protected vault files stay in place.
