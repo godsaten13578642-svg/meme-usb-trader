@@ -1,0 +1,13 @@
+usb_trade_config.json
+vault/
+exports/
+__pycache__/
+*.pyc
+home_laptop/home_server_config.json
+home_laptop/server_data/
+usb_client/usb_client_config.json
+usb_client/client_exports/
+google_drive_bridge/home_drive_config.json
+google_drive_bridge/home_data/
+google_drive_bridge/drive_client_exports/
+google_drive_bridge/usb_drive_client_config.json
