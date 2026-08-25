@@ -101,24 +101,44 @@ def xor_crypt(data: bytes, key_text: str, nonce: bytes) -> bytes:
 
 def encode_blob(source: Path, store_dir: Path, key_text: str) -> Path:
     payload = source.read_bytes()
-    nonce = secrets.token_bytes(BLOCK_SIZE)
-    encrypted = xor_crypt(payload, key_text, nonce)
+    name_payload = source.name.encode("utf-8")
+    name_nonce = secrets.token_bytes(BLOCK_SIZE)
+    data_nonce = secrets.token_bytes(BLOCK_SIZE)
+    encrypted_name = xor_crypt(name_payload, key_text, name_nonce)
+    encrypted_data = xor_crypt(payload, key_text, data_nonce)
     blob = {
-        "name": source.name,
-        "nonce": base64.b64encode(nonce).decode("ascii"),
-        "data": base64.b64encode(encrypted).decode("ascii"),
+        "version": 2,
+        "name_nonce": base64.b64encode(name_nonce).decode("ascii"),
+        "name_data": base64.b64encode(encrypted_name).decode("ascii"),
+        "data_nonce": base64.b64encode(data_nonce).decode("ascii"),
+        "data": base64.b64encode(encrypted_data).decode("ascii"),
     }
-    destination = unique_path(store_dir, f"{source.stem}.usbtrade")
+    destination = unique_path(store_dir, f"{secrets.token_hex(12)}.usbtrade")
     destination.write_text(json.dumps(blob), encoding="utf-8")
     return destination
 
 
+def decode_blob_name(blob: dict[str, str], key_text: str) -> str:
+    if blob.get("version") == 2:
+        name_nonce = base64.b64decode(blob["name_nonce"])
+        encrypted_name = base64.b64decode(blob["name_data"])
+        return xor_crypt(encrypted_name, key_text, name_nonce).decode("utf-8")
+    return blob.get("name", "download.bin")
+
+
 def decode_blob(blob_path: Path, destination_dir: Path, key_text: str) -> Path:
     blob = json.loads(blob_path.read_text(encoding="utf-8"))
-    nonce = base64.b64decode(blob["nonce"])
-    encrypted = base64.b64decode(blob["data"])
-    payload = xor_crypt(encrypted, key_text, nonce)
-    destination = unique_path(destination_dir, blob["name"])
+    if blob.get("version") == 2:
+        filename = decode_blob_name(blob, key_text)
+        data_nonce = base64.b64decode(blob["data_nonce"])
+        encrypted = base64.b64decode(blob["data"])
+        payload = xor_crypt(encrypted, key_text, data_nonce)
+    else:
+        filename = blob["name"]
+        nonce = base64.b64decode(blob["nonce"])
+        encrypted = base64.b64decode(blob["data"])
+        payload = xor_crypt(encrypted, key_text, nonce)
+    destination = unique_path(destination_dir, filename)
     destination.write_bytes(payload)
     return destination
 
@@ -139,10 +159,9 @@ def unique_path(directory: Path, filename: str) -> Path:
         counter += 1
 
 
-def blob_label(blob_path: Path) -> str:
+def blob_label(blob_path: Path, key_text: str) -> str:
     blob = json.loads(blob_path.read_text(encoding="utf-8"))
-    return str(blob.get("name", blob_path.name))
-
+    return decode_blob_name(blob, key_text)
 
 def blobs_in(store_dir: Path) -> list[Path]:
     return sorted(store_dir.glob("*.usbtrade"))
@@ -311,8 +330,13 @@ class UsbTradeApp(tk.Tk):
     def refresh_lists(self) -> None:
         self.public_blob_paths = blobs_in(PUBLIC_STORE_DIR)
         self.all_blob_paths = self.public_blob_paths + blobs_in(PRIVATE_STORE_DIR) + blobs_in(TRADES_DIR)
-        self.public_files.set([blob_label(path) for path in self.public_blob_paths])
+        self.public_files.set([blob_label(path, self.config_data.public_file_key) for path in self.public_blob_paths])
         self.all_files.set([self.describe_blob(path) for path in self.all_blob_paths])
+
+    def key_for_blob(self, path: Path) -> str:
+        if path.parent == PRIVATE_STORE_DIR:
+            return self.config_data.private_file_key
+        return self.config_data.public_file_key
 
     def describe_blob(self, path: Path) -> str:
         if path.parent == PUBLIC_STORE_DIR:
@@ -321,7 +345,7 @@ class UsbTradeApp(tk.Tk):
             prefix = "private"
         else:
             prefix = "trade-in"
-        return f"[{prefix}] {blob_label(path)}"
+        return f"[{prefix}] {blob_label(path, self.key_for_blob(path))}"
 
     def selected_public_blob(self) -> Path | None:
         selection = self.public_list.curselection()

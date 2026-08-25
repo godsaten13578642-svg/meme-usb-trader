@@ -21,8 +21,9 @@ window.
   private files, export any stored file, or change the master key.
 - Anyone can use the **Games** tab to play built-in Number Guess and Tic Tac Toe
   without leaving the app.
-- Source files are stored as `.usbtrade` protected blobs in `vault/`; users
-  should not place plain files directly in `vault/public_store/`.
+- Source files are stored as randomly named `.usbtrade` protected blobs in `vault/`;
+  the original filenames are hidden inside the protected blob data. Users should
+  not place plain files directly in `vault/public_store/`.
 - Runtime output goes to `exports/`, so protected vault files stay in place.
 
 The app creates these folders on first run:
@@ -49,8 +50,10 @@ plain key.
 ## About preventing direct public-file copying
 
 The public files are not stored as normal readable files anymore. They are saved
-as `.usbtrade` protected blobs and the app decodes a copy only after a trade.
-This prevents casual browsing/copying from the USB drive's public vault folder.
+as randomly named `.usbtrade` protected blobs, and the app hides the original
+filename inside the protected blob data. The app decodes a copy only after a
+trade. This prevents casual browsing/copying from the USB drive's public vault
+folder.
 A normal USB drive cannot enforce perfect access control against someone who can
 edit or reverse-engineer the app, so use OS permissions or dedicated encrypted
 storage if you need strong security.
