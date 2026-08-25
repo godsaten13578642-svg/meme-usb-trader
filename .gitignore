@@ -3,3 +3,7 @@ vault/
 exports/
 __pycache__/
 *.pyc
+home_laptop/home_server_config.json
+home_laptop/server_data/
+usb_client/usb_client_config.json
+usb_client/client_exports/
