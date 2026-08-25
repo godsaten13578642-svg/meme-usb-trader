@@ -13,7 +13,10 @@ import hashlib
 import json
 import random
 import secrets
+import subprocess
+import sys
 import tkinter as tk
+import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
@@ -36,6 +39,7 @@ class Config:
     master_key_hash: str
     public_file_key: str
     private_file_key: str
+    remote_desk_target: str = ""
 
 
 def hash_key(key: str) -> str:
@@ -47,6 +51,7 @@ def make_config(master_key: str = DEFAULT_MASTER_KEY) -> Config:
         master_key_hash=hash_key(master_key),
         public_file_key=secrets.token_hex(32),
         private_file_key=secrets.token_hex(32),
+        remote_desk_target="",
     )
 
 
@@ -64,10 +69,14 @@ def load_config() -> Config:
     if "private_file_key" not in raw:
         raw["private_file_key"] = secrets.token_hex(32)
         changed = True
+    if "remote_desk_target" not in raw:
+        raw["remote_desk_target"] = ""
+        changed = True
     config = Config(
         master_key_hash=raw["master_key_hash"],
         public_file_key=raw["public_file_key"],
         private_file_key=raw["private_file_key"],
+        remote_desk_target=raw["remote_desk_target"],
     )
     if changed:
         save_config(config)
@@ -231,7 +240,8 @@ class UsbTradeApp(tk.Tk):
         ttk.Button(button_row, text="Unlock", command=self.unlock_master).pack(side="left", padx=(0, 8))
         ttk.Button(button_row, text="Change key", command=self.change_master_key).pack(side="left", padx=(0, 8))
         ttk.Button(button_row, text="Import public", command=lambda: self.import_file("public")).pack(side="left", padx=(0, 8))
-        ttk.Button(button_row, text="Import private", command=lambda: self.import_file("private")).pack(side="left")
+        ttk.Button(button_row, text="Import private", command=lambda: self.import_file("private")).pack(side="left", padx=(0, 8))
+        ttk.Button(button_row, text="Remote Desk", command=self.remote_desk).pack(side="left")
         self.all_list = tk.Listbox(master_tab, listvariable=self.all_files, height=12, bg="#0b1220", fg="#e5f0ff", selectbackground="#a78bfa", selectforeground="#08111f", relief="flat", font=("Segoe UI", 11))
         self.all_list.pack(fill="both", expand=True, pady=12)
         ttk.Button(master_tab, text="Export selected file", command=self.export_selected).pack(anchor="w")
@@ -415,6 +425,42 @@ class UsbTradeApp(tk.Tk):
         exported = decode_blob(blob_path, EXPORTS_DIR, key_text)
         self.status.set(f"Exported {exported.name}.")
 
+    def remote_desk(self) -> None:
+        if not self.require_master():
+            return
+        target = self.config_data.remote_desk_target
+        if not target:
+            target = simpledialog.askstring(
+                "Remote Desk setup",
+                "Enter your home laptop remote address or screen-share URL:\n"
+                "Examples: 192.168.1.25, laptop-name, or https://remotedesktop.google.com/access",
+            )
+            if not target:
+                return
+            self.config_data = Config(
+                self.config_data.master_key_hash,
+                self.config_data.public_file_key,
+                self.config_data.private_file_key,
+                target.strip(),
+            )
+            save_config(self.config_data)
+
+        if target.startswith(("http://", "https://")):
+            webbrowser.open(target)
+            self.status.set("Remote Desk opened in your browser. Sign in there to connect.")
+            return
+
+        if sys.platform.startswith("win"):
+            subprocess.Popen(["mstsc", "/v:" + target])
+            self.status.set(f"Remote Desk started Windows Remote Desktop for {target}.")
+        else:
+            messagebox.showinfo(
+                "Remote Desk",
+                "Remote Desk saved this target, but automatic RDP launch is only built in for Windows.\n\n"
+                f"Open your remote desktop app and connect to: {target}",
+            )
+            self.status.set(f"Remote Desk target saved: {target}.")
+
     def change_master_key(self) -> None:
         if not self.require_master():
             return
@@ -427,6 +473,7 @@ class UsbTradeApp(tk.Tk):
             hash_key(new_key),
             self.config_data.public_file_key,
             self.config_data.private_file_key,
+            self.config_data.remote_desk_target,
         )
         save_config(self.config_data)
         self.master_unlocked = False

@@ -18,7 +18,8 @@ window.
 - Normal users select a public reward in the **Trade** tab, choose one file to
   trade in, and the app writes their reward copy to `exports/`.
 - Master-key users unlock the **Master** tab to import public files, import
-  private files, export any stored file, or change the master key.
+  private files, export any stored file, change the master key, or open
+  **Remote Desk** for an authorized remote-control session to their home laptop.
 - Anyone can use the **Games** tab to play built-in Number Guess and Tic Tac Toe
   without leaving the app.
 - Source files are stored as randomly named `.usbtrade` protected blobs in `vault/`;
@@ -46,6 +47,17 @@ change-me-master-key
 Use **Master → Change key** before putting real files on the USB drive. The app
 stores only a SHA-256 hash of the master key in `usb_trade_config.json`, not the
 plain key.
+
+
+## Remote Desk
+
+**Remote Desk** is available only after master-key unlock. The first time you use
+it, enter your own home laptop address or a screen-share URL. If you enter an
+`http://` or `https://` URL, the app opens it in your browser. On Windows, if you
+enter a hostname or IP address, the app launches Microsoft Remote Desktop
+(`mstsc`) for that target. Your home laptop must already be configured to allow
+authorized remote access; this app does not bypass login or install a remote
+server.
 
 ## About preventing direct public-file copying
 
